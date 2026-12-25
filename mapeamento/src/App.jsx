@@ -1,63 +1,85 @@
-import './App.css'
+import CaixaDeTexto from './components/CaixaDeTexto.jsx';
+import Panel from './components/Panel.jsx';
+import TabelaPrevia from './components/TabelaPrevia.jsx';
+import useMapeamento from './hooks/useMapeamento.js';
+import useGeradorQuery from './hooks/useGeradorQuery.js';
+
+const EXEMPLO_ORIGEM = `{
+  "nome": "Maria",
+  "cliente": { "id": 123, "endereco": { "rua": "X" } },
+  "itens": [ { "produto": { "sku": "ABC123" } } ]
+}`;
+
+const EXEMPLO_DESTINO = `{
+  "nome_cliente": "Maria",
+  "client": { "id": 123, "address": { "street": "X" } }
+}`;
+
+const BOTAO = 'px-4 py-2 bg-green-900 rounded-md cursor-pointer';
+const ENTRADA = 'border border-custom-line bg-custom-panel2 rounded-md p-2';
 
 function App() {
-  return (
-    <>      
-    <div className='h-screen w-screen'>
-      <div className= 'h-screen w-screen bg-custom-bg text-custom-text overflow-auto' >
-          <header className='flex flex-col'>
-            <h1 className='text-3xl font-bold m-auto'>
-            Hello word 
-            </h1>
-            <p className='m-auto'>Ferramenta para auxiliar mapeamentos da CLI</p>
-          </header>
-          <main className='flex flex-row overflow-visible'>
-            <span className='border border-solid border-custom bg-custom-panel m-15 rounded-md p-7 ml-auto'>
-              <h2 className=''>1. json de origem</h2><br/>
-              <textarea className='bg-custom-Padrao w-100 h-65 rounded-md' 
-              placeholder='{
-                  "nome": "Maria",
-                  "cliente": {
-                    "id": 123,
-                    "endereco": { "rua": "X" }
-                  },
-                  "itens": [
-                    { "produto": { "sku": "ABC123" } }
-                  ]
-               }'/>
-            </span>
-            <span className=' border border-solid border-blue-950 bg-custom-panel m-15 rounded-md p-7 mr-auto'>
-              <h2>2. json de destino</h2><br/>
-              <textarea className='bg-custom-Padrao w-100 h-65 rounded-md' placeholder='{
-                  "nome_cliente": "Maria",
-                  "client": {
-                    "id": 123,
-                    "address": { "street": "X" }
-                  }
-                }'/>
-            </span>
-          </main>
-            <section className= 'border border-solid border-blue-950 bg-custom-claro m-15 rounded-md flex-row flex p-3 h-26'>
-                <span className='ml-auto'>
-                    <h3>Nome do sistema de origem</h3><br/>
-                 <input className='border border-solid border-blue-950 bg-custom-Padrao rounded-md p-2' placeholder='ex:Sap'/>
-                </span>
-                <span className='ml-auto'>
-                    <h3>Nome do sistema de origem</h3><br/>
-                  <input className='border border-solid border-blue-950 bg-custom-Padrao rounded-md p-2' placeholder='ex:Salesforce'/>
-                </span>
-                <button className='ml-auto p-2 bg-green-900 rounded-md h-10'>clique</button>
-            </section>
-          
-          <div>
-            <nav>
+    const { campos, alterar, previa, erro, gerarPrevia, trocar, exportar } = useMapeamento();
+    const query = useGeradorQuery();
 
-            </nav>
-          </div>
+    return (
+        <div className='min-h-screen bg-custom-bg text-custom-text p-6 flex flex-col gap-6'>
+            <header className='text-center'>
+                <h1 className='text-3xl font-bold'>Mapeamento CLI</h1>
+                <p>Ferramenta para auxiliar mapeamentos da CLI</p>
+            </header>
+
+            <main className='w-full max-w-6xl mx-auto flex flex-col gap-6'>
+                <div className='grid gap-6 md:grid-cols-2'>
+                    <Panel>
+                        <CaixaDeTexto id='json-origem' titulo='1. JSON de origem' placeholder={EXEMPLO_ORIGEM}
+                            valor={campos.jsonOrigem} aoMudar={(v) => alterar('jsonOrigem', v)} />
+                    </Panel>
+                    <Panel>
+                        <CaixaDeTexto id='json-destino' titulo='2. JSON de destino' placeholder={EXEMPLO_DESTINO}
+                            valor={campos.jsonDestino} aoMudar={(v) => alterar('jsonDestino', v)} />
+                    </Panel>
+                </div>
+
+                <Panel className='flex flex-wrap items-end gap-6'>
+                    <label className='flex flex-col gap-2'>
+                        Nome do sistema de origem
+                        <input className={ENTRADA} placeholder='ex: SAP'
+                            value={campos.sistemaOrigem} onChange={(e) => alterar('sistemaOrigem', e.target.value)} />
+                    </label>
+                    <label className='flex flex-col gap-2'>
+                        Nome do sistema de destino
+                        <input className={ENTRADA} placeholder='ex: Salesforce'
+                            value={campos.sistemaDestino} onChange={(e) => alterar('sistemaDestino', e.target.value)} />
+                    </label>
+                    <button type='button' className={`${BOTAO} ml-auto`} onClick={gerarPrevia}>Pré-visualizar</button>
+                </Panel>
+
+                {erro && <p role='alert' className='text-red-400'>{erro}</p>}
+
+                {previa && (
+                    <Panel className='flex flex-col gap-4'>
+                        <h2>3. Pré-visualização — confira cada relação antes de gerar</h2>
+                        <TabelaPrevia {...previa} aoTrocar={trocar} />
+                        <button type='button' className={`${BOTAO} self-end`} onClick={exportar}>Gerar xlsx</button>
+                    </Panel>
+                )}
+
+                <Panel className='flex flex-col gap-3'>
+                    <CaixaDeTexto id='select' titulo='Query para obter os detalhes dos campos'
+                        placeholder='SELECT * FROM schema.tabela' valor={query.select} aoMudar={query.setSelect} />
+                    <p className='text-custom-muted text-sm'>
+                        Rode a query gerada no banco (MySQL/MariaDB), exporte o resultado em JSON e cole em uma das caixas acima.
+                    </p>
+                    <button type='button' className={`${BOTAO} self-start`} onClick={query.gerar}>Gerar query</button>
+                    {query.erro && <p role='alert' className='text-red-400'>{query.erro}</p>}
+                    {query.resultado && (
+                        <pre className='bg-custom-panel2 rounded-md p-3 overflow-x-auto text-sm'>{query.resultado}</pre>
+                    )}
+                </Panel>
+            </main>
         </div>
-      </div>
-      </>
-  )
+    );
 }
 
-export default App
+export default App;

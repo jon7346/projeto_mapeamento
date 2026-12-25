@@ -1,54 +1,54 @@
-export default async function exportadorExcel(dadosJsonOrigem, DadosJsonDestino, sistemaOrigem, sistemaDestino) {
-    try {
-        // Busca o arquivo modelo no mesmo diretório via fetch
-        const response = await fetch('./Template_Mapeamento.xlsx');
+import ExcelJS from 'exceljs';
 
-        if (!response.ok) {
-            throw new Error("Arquivo 'Template_Mapeamento.xlsx' não encontrado no servidor local.");
+const PRIMEIRA_LINHA = 4;
+const ULTIMA_COLUNA = 20; // T
+
+// Primeira coluna de cada bloco: origem em B, destino em N.
+const BLOCOS = { origem: 2, destino: 14 };
+
+// Ordem das colunas do modelo: Nome Funcional, Entidade, Campo, Ocorrência, Tipo, Tamanho, Comentários.
+const COLUNAS = ['nomeFuncional', 'entidade', 'nome', 'ocorrencia', 'tipo', 'tamanho', 'descricao'];
+
+/** Escreve um campo no bloco do sistema indicado ('origem' ou 'destino'). */
+export function criarRegistro(planilha, numeroLinha, sistema, registro) {
+    COLUNAS.forEach((chave, i) => {
+        planilha.getCell(numeroLinha, BLOCOS[sistema] + i).value = registro[chave] === '' ? null : registro[chave];
+    });
+}
+
+// Linhas além das formatadas no modelo recebem o mesmo estilo da primeira.
+function prepararLinha(planilha, numeroLinha, indice) {
+    const numero = planilha.getCell(numeroLinha, 1);
+    if (numero.value === null) {
+        for (let coluna = 1; coluna <= ULTIMA_COLUNA; coluna++) {
+            planilha.getCell(numeroLinha, coluna).style = { ...planilha.getCell(PRIMEIRA_LINHA, coluna).style };
         }
-
-        // Extrai o ArrayBuffer diretamente da resposta da requisição
-        const buffer = await response.arrayBuffer();
-
-        // Carrega no ExcelJS preservando cores, fontes e bordas
-        const workbook = new ExcelJS.Workbook();
-        await workbook.xlsx.load(buffer);
-
-        // Pega a primeira aba da planilha
-        const worksheet = workbook.getWorksheet(1);
-
-        // Formatação dos Cabeçalhos (Sistemas)
-        worksheet.getCell('B1').value = `Estrutura do sistema de ORIGEM\n${sistemaOrigem}`; // Coluna 2 = 'B'
-        worksheet.getCell('N1').value = `Estrutura do sistema de ORIGEM\n${sistemaDestino}`; // Coluna 14 = 'N'
-
-        // Inserção dos dados (Campos)
-        dadosJsonOrigem.forEach((linha, indexLinha) => {
-            const numeroLinha = 4 + indexLinha; // Começa na linha 4
-            linha.forEach((valor, indexColuna) => {
-                const numeroColuna = (2 + indexColuna);
-                worksheet.getCell(numeroLinha, numeroColuna).value = valor;
-            });
-        });
-
-        DadosJsonDestino.forEach((linha, indexLinha) => {
-            const numeroLinha = 4 + indexLinha; // Começa na linha 4
-            linha.forEach((valor, indexColuna) => {
-                const numeroColuna = (14 + indexColuna);
-                worksheet.getCell(numeroLinha, numeroColuna).value = valor;
-            });
-        });
-
-        // Exporta o novo arquivo
-        const bufferSaida = await workbook.xlsx.writeBuffer();
-        const blob = new Blob([bufferSaida], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'Mapeamento ' + sistemaOrigem + ' para ' + sistemaDestino + '.xlsx';
-        a.click();
-
-    } catch (erro) {
-        console.error("Erro:", erro);
-        alert(erro.message);
     }
+    numero.value = indice + 1;
+}
+
+/**
+ * Preenche o modelo e devolve o arquivo xlsx.
+ * pares: [{ origem: RowMap | null, destino: RowMap | null }], um por linha.
+ */
+export default async function exportadorExcel(modelo, pares, sistemaOrigem, sistemaDestino) {
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(modelo);
+    const planilha = workbook.worksheets[0];
+
+    planilha.getCell('B1').value = `Estrutura do sistema de ORIGEM\n${sistemaOrigem}`;
+    planilha.getCell('N1').value = `Estrutura do sistema de DESTINO\n${sistemaDestino}`;
+
+    pares.forEach(({ origem, destino }, indice) => {
+        const numeroLinha = PRIMEIRA_LINHA + indice;
+        prepararLinha(planilha, numeroLinha, indice);
+        if (origem) criarRegistro(planilha, numeroLinha, 'origem', origem);
+        if (destino) criarRegistro(planilha, numeroLinha, 'destino', destino);
+    });
+
+    return workbook.xlsx.writeBuffer();
+}
+
+export function nomeDoArquivo(sistemaOrigem, sistemaDestino) {
+    return `Mapeamento ${sistemaOrigem} para ${sistemaDestino}.xlsx`.replace(/[\\/:*?"<>|]/g, '-');
 }

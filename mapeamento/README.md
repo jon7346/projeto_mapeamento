@@ -1,19 +1,38 @@
-# React + Vite
+# Mapeamento CLI
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Ferramenta só de front-end (React + Vite) que ajuda a montar a planilha de mapeamento entre dois sistemas.
 
-Currently, two official plugins are available:
+## Como rodar
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Precisa do Node.js (versão LTS).
 
-## React Compiler
+```
+npm ci
+npm run dev
+```
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+Outros comandos: `npm test` (Vitest), `npm run build`, `npm run lint`.
 
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
+## Como usar
 
-## Expanding the Oxlint configuration
+1. Cole o JSON de origem e o de destino.
+2. Informe o nome dos dois sistemas e clique em **Pré-visualizar**.
+3. Confira cada relação e troque o que for preciso.
+4. Clique em **Gerar xlsx**.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Para obter os campos direto do banco, informe um `SELECT` em **Query para obter os detalhes dos campos**,
+rode a query gerada (MySQL/MariaDB), exporte o resultado em JSON e cole em uma das caixas.
+O site não se conecta a nenhum banco.
+
+## Organização
+
+- `src/core`: regras (leitura do JSON, Levenshtein, Excel, query)
+- `src/hooks`: ponte entre a tela e o `core`
+- `src/components`: partes visuais reutilizáveis
+- `tests`: testes unitários
+
+## Regras do relacionamento
+
+A sugestão usa a distância de Levenshtein sobre o nome do campo e o caminho completo, sem repetir destino.
+Abaixo de 35% de similaridade o campo fica sem correspondência (`SIMILARIDADE_MINIMA` em `src/core/levenshtein.js`).
+A comparação é só de escrita, não de significado: confira sempre as sugestões com similaridade baixa.

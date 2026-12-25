@@ -1,26 +1,18 @@
 class RowMap {
-    constructor(campo, valor) {
-    //this.nomeFuncional = nomeFuncional;
-    //this.entidade = entidade;
-    this.campo = campo;
-    this.tipo = typeof(valor); ;
-    this.tamanho = String(valor).length;
-    //this.descricao = descricao;
- }
-
- forJSON() {
-    return{
-          nomeFuncional:  this.nomeFuncional, 
-          entidade:  this.entidade,
-          campo:  this.campo,
-          tipo:  this.tipo,
-          tamanho:  this.tamanho,
-          descrição:  this.descricao,
-
+    constructor({ campo, nome, entidade = '', tipo = '', tamanho = '', ocorrencia = '1', nomeFuncional = '', descricao = '' }) {
+        this.campo = campo;               // caminho completo: cliente.endereco.rua
+        this.nome = nome;                 // último trecho: rua
+        this.entidade = entidade;         // caminho do pai: cliente.endereco
+        this.tipo = tipo;
+        this.tamanho = tamanho;
+        this.ocorrencia = ocorrencia;     // '1' ou 'N' (dentro de lista)
+        this.nomeFuncional = nomeFuncional;
+        this.descricao = descricao;       // coluna "Comentários"
     }
 
- }
-
+    forJSON() {
+        return { ...this };
+    }
 }
 
 export default RowMap;

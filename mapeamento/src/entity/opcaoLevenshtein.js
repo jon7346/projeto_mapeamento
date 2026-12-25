@@ -1,16 +1,13 @@
 class OpcaoLevenshtein {
-    constructor(index, campoDestino, distancia) {
+    constructor(index, campoDestino, distancia, similaridade) {
         this.index = index;
         this.campoDestino = campoDestino;
         this.distancia = distancia;
+        this.similaridade = similaridade; // 0 a 1
     }
 
     forJSON() {
-        return {
-            index: this.index,
-            campoDestino: this.campoDestino,
-            distancia: this.distancia
-        }
+        return { ...this };
     }
 }
 
